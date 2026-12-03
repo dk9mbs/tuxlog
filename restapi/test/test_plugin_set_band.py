@@ -1,37 +1,31 @@
 import unittest
 
-from core.database import CommandBuilderFactory
-from core.database import FetchXmlParser
 from config import CONFIG
 from core.appinfo import AppInfo
-from core.fetchxmlparser import FetchXmlParser
-from core.plugin import Plugin
-from services.database import DatabaseServices
+from core.plugin import Plugin, call_plugin
+from services.plugin_api import PluginApi
 from tuxlog_set_band import execute
 
-class TestFetchxmlParser(unittest.TestCase):
+class TestSetBand(unittest.TestCase):
     def setUp(self):
         AppInfo.init(__name__, CONFIG['default'])
+        Plugin.register_api(PluginApi)
         session_id=AppInfo.login("root","password")
         self.context=AppInfo.create_context(session_id)
 
+    def _band(self, frequency):
+        record={"frequency": {"value": frequency}}
+        call_plugin(execute, self.context, {"type": "before", "cancel": False}, {"data": record})
+        return record['band_id']['value']
+
     def test_20m(self):
-        record={"frequency": {"value":"14.075"}}
-        plugin_context=Plugin.create_context("log_logs","insert","before")
-        execute(self.context,plugin_context, {"data": record})
-        self.assertEqual(record['band_id']['value'], 90)
+        self.assertEqual(self._band("14.075"), 90)
 
     def test_40m(self):
-        record={"frequency": {"value":"7.075"}}
-        plugin_context=Plugin.create_context("log_logs","insert","before")
-        execute(self.context,plugin_context, {"data": record})
-        self.assertEqual(record['band_id']['value'], 70)
+        self.assertEqual(self._band("7.075"), 70)
 
     def test_no_band(self):
-        record={"frequency": {"value":"0.075"}}
-        plugin_context={"publisher":"log_logs", "trigger":"insert", "type":f"before","cancel":False }
-        execute(self.context,plugin_context, {"data": record})
-        self.assertEqual(record['band_id']['value'], None)
+        self.assertEqual(self._band("0.075"), None)
 
     def tearDown(self):
         AppInfo.save_context(self.context, True)

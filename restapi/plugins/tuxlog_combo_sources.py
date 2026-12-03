@@ -1,54 +1,40 @@
-import datetime
+#
+# Action generate_data_combo_source: id and description of all records of a table
+# input: table_name, optional filter (fetchxml <filter> element)
+# Runs with the permissions of the caller.
+#
+def config():
+    return {"raise_exception": True}
 
-from core.fetchxmlparser import FetchXmlParser
-from services.database import DatabaseServices
-from core import log
-from core.meta import read_table_meta
-
-logger=log.create_logger(__name__)
-
-def __validate(params):
-    if 'input' not in params:
-        return False
-
-    return True
-
-def execute(context, plugin_context, params):
-    if not __validate(params):
-        logger.warning(f"Missings params")
-        return
-
-    filter=""
-    data=params['input']
+def execute(context, plugin_context, params, api):
+    data=params.get('input')
+    if data==None or data.get('table_name') in (None, ""):
+        raise api.errors.BadRequest("missing input: table_name")
 
     table_name=data['table_name']
-    if 'filter' in data:
-        filter=data['filter']
+    filter=data.get('filter', "")
 
-    meta=read_table_meta(context, table_name=table_name)
-
-    if meta==None:
-        log.create_logger(__name__).warning(f"Table {table_name} not found in meta data!")
-        return
+    try:
+        meta=api.meta.table(table_name=table_name)
+    except api.errors.TableMetaDataNotFound:
+        raise api.errors.NotFound(f"Table {table_name} not found in meta data!")
 
     id_fld=meta['id_field_name']
     desc_fld=meta['desc_field_name']
 
     fetch=f"""
     <restapi type="select">
-        <table name="{table_name}"/>
+        <table name="{api.db.escape(meta['table_name'])}"/>
         <select>
-            <field name="{id_fld}" alias="id" />
-            <field name="{desc_fld}" alias="name" />
+            <field name="{api.db.escape(id_fld)}" alias="id" />
+            <field name="{api.db.escape(desc_fld)}" alias="name" />
         </select>
         {filter}
         <orderby>
-            <field name="{desc_fld}" sort="ASC"/>
+            <field name="{api.db.escape(desc_fld)}" sort="ASC"/>
         </orderby>
     </restapi>
     """
 
-    fetchparser=FetchXmlParser(fetch,context)
-    rs=DatabaseServices.exec(fetchparser, context,fetch_mode=0, run_as_system=True)
-
+    rs=api.db.fetchxml(fetch, fetch_mode=0)
     params['output']['data_source']=rs.get_result()

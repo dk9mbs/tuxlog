@@ -1,13 +1,8 @@
-import datetime
-
-from core.fetchxmlparser import FetchXmlParser
-from services.database import DatabaseServices
-from core import log
-
 from dxcallinfo import DxCallInfo
 
-logger=log.create_logger(__name__)
-
+#
+# log_logs insert before: sets dxcc, itu and cq zone from yourcall
+#
 def __validate(params):
     if 'data' not in params:
         return False
@@ -16,22 +11,23 @@ def __validate(params):
 
     return True
 
-def execute(context, plugin_context, params):
+def execute(context, plugin_context, params, api):
     if not __validate(params):
-        logger.warning(f"Missings params")
+        api.log.warning(f"Missings params")
         return
 
     callsign=params['data']['yourcall']['value']
-    now=datetime.datetime.now()
 
-    info=DxCallInfo.get_dxinfo_by_call(context, callsign)
     params['data']['dxcc']={"value": None}
     params['data']['cq']={"value": None}
     params['data']['itu']={"value": None}
+    if callsign==None:
+        return
+
+    info=DxCallInfo.get_dxinfo_by_call(api, str(callsign))
     if info==None:
         return
 
     params['data']['dxcc']['value']=info['dxcc_id']
     params['data']['itu']['value']=info['itu_zone']
     params['data']['cq']['value']=info['cq_zone']
-

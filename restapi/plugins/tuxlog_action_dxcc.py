@@ -1,29 +1,18 @@
-import datetime
-
-from core.fetchxmlparser import FetchXmlParser
-from services.database import DatabaseServices
-from core import log
-
 from dxcallinfo import DxCallInfo
 
-logger=log.create_logger(__name__)
+#
+# Action tuxlog_get_dxcc_info: dxcc, itu and cq zone of a callsign
+# input: call
+#
+def config():
+    return {"raise_exception": True}
 
-def __validate(params):
-    if 'input' not in params:
-        return False
-    if 'call' not in params['input']:
-        return False
+def execute(context, plugin_context, params, api):
+    call=params.get('input', {}).get('call')
+    if call==None or str(call).strip()=="":
+        raise api.errors.BadRequest("missing input: call")
 
-    return True
-
-def execute(context, plugin_context, params):
-    if not __validate(params):
-        logger.warning(f"Missings params")
-        return
-
-    callsign=params['input']['call']
-
-    info=DxCallInfo.get_dxinfo_by_call(context, callsign)
+    info=DxCallInfo.get_dxinfo_by_call(api, str(call))
     params['output']['dxcc']=""
     params['output']['cq_zone']=""
     params['output']['itu_zone']=""
@@ -33,4 +22,3 @@ def execute(context, plugin_context, params):
     params['output']['dxcc']=info['dxcc_id']
     params['output']['itu_zone']=info['itu_zone']
     params['output']['cq_zone']=info['cq_zone']
-

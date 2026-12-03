@@ -1,11 +1,8 @@
-from core.fetchxmlparser import FetchXmlParser
-from services.database import DatabaseServices
-from core import log
-
 from tuxlog_lib_cty import CtyImport
-from services.fetchxml import build_fetchxml_by_alias
-from core.plugin import ProcessTools
 
+#
+# textfileimport_cty post before (/api/v1.0/import/cty): imports a cty.dat
+#
 def __validate(params):
     if 'data' not in params:
         return False
@@ -15,40 +12,24 @@ def __validate(params):
 
     return True
 
-def execute(context, plugin_context, params):
+def execute(context, plugin_context, params, api):
     if not __validate(params):
-        log.create_logger(__name__).warning(f"Missings params")
+        api.log.warning(f"Missings params")
         return
 
-    context.set_userdata('plugin_context', plugin_context)
     content=params['data']['content']
-    imp=CtyImport(context, __after_read_country, __after_read_prefix)
+    imp=CtyImport(api, __after_read_country, __after_read_prefix)
     imp.parse(content)
-    ProcessTools.set_process_status_info(context, plugin_context, f"Ready!")
+    api.process.set_status_info(f"Ready!")
 
+def __after_read_country(api, dxcc):
+    api.process.set_status_info(f"Importing {dxcc['country']}")
 
-
-def __after_read_country(context, dxcc):
-    plugin_context=context.get_userdata('plugin_context')
-
-    ProcessTools.set_process_status_info(context, plugin_context, f"Importing {dxcc['country']}")
-
-    fetch=build_fetchxml_by_alias(context,"log_dxcc",dxcc['id'], None, type="select")
-    fetchparser=FetchXmlParser(fetch, context)
-    rs=DatabaseServices.exec(fetchparser, context,fetch_mode=0, run_as_system=True)
+    rs=api.db.by_alias("log_dxcc", id=dxcc['id'], type="select", run_as_system=True)
     if rs.get_result()==[]:
-        fetch=build_fetchxml_by_alias(context,"log_dxcc",None, dxcc, type="insert")
-        fetchparser=FetchXmlParser(fetch, context)
-        rs=DatabaseServices.exec(fetchparser, context,fetch_mode=0, run_as_system=True)
+        api.db.by_alias("log_dxcc", data=dxcc, type="insert", run_as_system=True)
 
-def __after_read_prefix(context, dxcc, dxcc_prefix):
-
-    fetch=build_fetchxml_by_alias(context,"log_dxcc_prefixes",dxcc_prefix['id'], None, type="select")
-    fetchparser=FetchXmlParser(fetch, context)
-    rs=DatabaseServices.exec(fetchparser, context,fetch_mode=0, run_as_system=True)
+def __after_read_prefix(api, dxcc, dxcc_prefix):
+    rs=api.db.by_alias("log_dxcc_prefixes", id=dxcc_prefix['id'], type="select", run_as_system=True)
     if rs.get_result()==[]:
-        fetch=build_fetchxml_by_alias(context,"log_dxcc_prefixes",None, dxcc_prefix, type="insert")
-        fetchparser=FetchXmlParser(fetch, context)
-        DatabaseServices.exec(fetchparser, context,fetch_mode=0, run_as_system=True)
-
-
+        api.db.by_alias("log_dxcc_prefixes", data=dxcc_prefix, type="insert", run_as_system=True)

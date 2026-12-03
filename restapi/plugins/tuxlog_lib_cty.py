@@ -1,21 +1,14 @@
-import sys
-import json
-import time
-import argparse
-import os
-import signal
-import logging
-import os
-import config
-from os import getenv
-
+#
+# Helper module (no execute): parser for cty.dat (country files).
+# The callbacks get the facade api of the calling plugin as first argument.
+#
 
 class CtyImport:
 
-    def __init__(self, context, fn_read_country_callback=None, fn_read_prefix_callback=None):
+    def __init__(self, api, fn_read_country_callback=None, fn_read_prefix_callback=None):
         self._fn_country=fn_read_country_callback
         self._fn_prefix=fn_read_prefix_callback
-        self._context=context
+        self._api=api
 
     def parse(self, content, **kwargs):
         user_data=None
@@ -44,7 +37,7 @@ class CtyImport:
                 dxcc['id']=country['prefix']
 
             if self._fn_country!=None:
-                self._fn_country(self._context,dxcc)
+                self._fn_country(self._api,dxcc)
 
 
             for item in country['prefixes']:
@@ -68,7 +61,7 @@ class CtyImport:
                 dxcc_pref['exact_match']=exact_match
 
                 if self._fn_prefix!=None:
-                    self._fn_prefix(self._context, dxcc, dxcc_pref)
+                    self._fn_prefix(self._api, dxcc, dxcc_pref)
 
         test(content, user_data=user_data)
 

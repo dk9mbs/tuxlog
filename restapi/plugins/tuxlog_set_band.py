@@ -1,9 +1,6 @@
-import datetime
-
-from core.fetchxmlparser import FetchXmlParser
-from services.database import DatabaseServices
-from core import log
-
+#
+# log_logs insert before: sets band_id from the frequency
+#
 def __validate(params):
     if 'data' not in params:
         return False
@@ -12,17 +9,17 @@ def __validate(params):
 
     return True
 
-def execute(context, plugin_context, params):
+def execute(context, plugin_context, params, api):
     if not __validate(params):
-        log.create_logger(__name__).warning(f"Missings params")
+        api.log.warning(f"Missings params")
         return
 
     if 'band_id' in params['data']:
-        log.create_logger(__name__).warning(f"band already set!")
+        api.log.warning(f"band already set!")
         return
 
     params['data']['band_id']={"value":None}
-    value=params['data']['frequency']['value']
+    value=api.db.escape(params['data']['frequency']['value'])
 
     fetch=f"""
     <restapi type="select">
@@ -33,12 +30,10 @@ def execute(context, plugin_context, params):
         </filter>
     </restapi>
     """
-    fetchparser=FetchXmlParser(fetch,context)
-    rs=DatabaseServices.exec(fetchparser, context,fetch_mode=0, run_as_system=True)
+    rs=api.db.fetchxml(fetch, run_as_system=True, fetch_mode=0)
 
     if rs.get_result()==None or len(rs.get_result()) == 0:
-        #raise NameError(f"band not found {value}")
-        log.create_logger(__name__).warning(f"Band not found {value}")
+        api.log.warning(f"Band not found {value}")
         return
 
     params['data']['band_id']['value']=rs.get_result()[0]['id']

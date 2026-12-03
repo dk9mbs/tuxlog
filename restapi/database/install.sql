@@ -264,8 +264,6 @@ INSERT IGNORE INTO api_event_handler (plugin_module_name,publisher,event,type,so
     VALUES ('tuxlog_combo_sources','generate_data_combo_source','execute','before',100,10001);
 INSERT IGNORE INTO api_event_handler (plugin_module_name,publisher,event,type,sorting,solution_id)
     VALUES ('tuxlog_action_dxcc','tuxlog_get_dxcc_info','execute','before',100,10001);
-INSERT IGNORE INTO api_event_handler (plugin_module_name,publisher,event,type,sorting,solution_id)
-    VALUES ('tuxlog_app_start','$app_start','execute','before',100,10001);
 INSERT IGNORE INTO api_event_handler (plugin_module_name,publisher,event,type,sorting,solution_id,run_async)
     VALUES ('tuxlog_plugin_import-cty','textfileimport_cty','post','before',100,10001,-1);
 INSERT IGNORE INTO api_event_handler (plugin_module_name,publisher,event,type,sorting,solution_id,run_async)
@@ -310,7 +308,7 @@ INSERT IGNORE INTO api_portal_content(portal_id, name, title, type_id, is_active
 UPDATE api_portal_content SET content='<h1>Datei-Import</h1>
 
 <h2>CTY.DAT</h2>
-<form method="POST" action="/api/v1.0/tuxlog/cty" enctype = "multipart/form-data">
+<form method="POST" action="/api/v1.0/import/cty" enctype = "multipart/form-data">
 <table>
 <tr><td>cty.dat Datei</td><td><input type="file" id="file" name="file"/></td></tr>
 <tr><td>Absenden</td><td><input type="submit" value="Upload"/></td></tr>
@@ -318,9 +316,9 @@ UPDATE api_portal_content SET content='<h1>Datei-Import</h1>
 </form>
 
 <h2>ADIF Files</h2>
-<form method="POST" action="/api/v1.0/tuxlog/adif" enctype = "multipart/form-data">
+<form method="POST" action="/api/v1.0/import/adif" enctype = "multipart/form-data">
 <table>
-<tr><td>cty.dat Datei</td><td><input type="file" id="file" name="file"/></td></tr>
+<tr><td>ADIF Datei</td><td><input type="file" id="file" name="file"/></td></tr>
 <tr><td>Absenden</td><td><input type="submit" value="Upload"/></td></tr>
 </table>
 </form>

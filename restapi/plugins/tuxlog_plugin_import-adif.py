@@ -1,16 +1,9 @@
-from core.fetchxmlparser import FetchXmlParser
-from services.database import DatabaseServices
-from core import log
-
-from tuxlog_lib_cty import CtyImport
-from services.fetchxml import build_fetchxml_by_alias
-from core.plugin import ProcessTools
-from plugins.tuxlog_lib_adifparserlib import AdifParserLib
-from core.file import File
+from tuxlog_lib_adifparserlib import AdifParserLib
 from tuxlog_lib_adifmapping import AdifMappingTools
 
-logger=log.create_logger(__name__)
-
+#
+# textfileimport_adif post before (/api/v1.0/import/adif): imports an adif file into log_logs
+#
 def __validate(params):
     if 'data' not in params:
         return False
@@ -20,15 +13,12 @@ def __validate(params):
 
     return True
 
-def execute(context, plugin_context, params):
+def execute(context, plugin_context, params, api):
     if not __validate(params):
-        log.create_logger(__name__).warning(f"Missings params")
+        api.log.warning(f"Missings params")
         return
 
-    context.set_userdata('plugin_context', plugin_context)
     content=params['data']['content']
-
-    connection=context.get_connection()
 
     fetch=f"""
     <restapi type="select">
@@ -38,29 +28,15 @@ def execute(context, plugin_context, params):
     </filter>
     </restapi>
     """
-    fetchparser=FetchXmlParser(fetch,context)
-    rs=DatabaseServices.exec(fetchparser, context,fetch_mode=0, run_as_system=True)
-
+    rs=api.db.fetchxml(fetch, run_as_system=True, fetch_mode=0)
     mapping=rs.get_result()
-    mapped_rec={}
-
-    mapped_rec={}
 
     @AdifParserLib
     def parser(*args, **kwargs):
         mapped_rec=AdifMappingTools.map(args[0],mapping)
-
-        ProcessTools.set_process_status_info(context, plugin_context, f"{args[0]}")
-
-        fetch=build_fetchxml_by_alias(context,"log_logs",None, mapped_rec, type="insert")
-        fetchparser=FetchXmlParser(fetch, context)
-        DatabaseServices.exec(fetchparser,context,fetch_mode=0, run_as_system=True)
+        api.process.set_status_info(f"{args[0]}")
+        api.db.by_alias("log_logs", data=mapped_rec, type="insert", run_as_system=True)
 
     parser( content, 0 )
 
-    ProcessTools.set_process_status_info(context, plugin_context, f"Ready!")
-
-
-
-
-
+    api.process.set_status_info(f"Ready!")
